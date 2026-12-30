@@ -13,23 +13,26 @@
 <section class="hero">
 <div class="kicker"><span class="pulse"></span> A tiny tool for agent builders</div>
 <h1>Your agent said <em>“Done.”</em><br>Did it actually do anything?</h1>
-<p>Accepted isn't completed. A timeout isn't failure. Paste a normalized tool trace, and check whether the evidence actually supports the agent's completion claim.</p>
-<div class="steps"><span>01 Paste a trace</span><span>02 Check the evidence</span><span>03 Share the verdict</span></div>
+<p>Accepted isn't completed. A timeout isn't failure. Drop a Codex JSONL log, Responses API items or a normalized trace, and check whether the evidence actually supports the agent's completion claim.</p>
+<div class="steps"><span>01 Drop or paste a log</span><span>02 Check the evidence</span><span>03 Share the verdict</span></div>
 </section>
 <section class="workbench" aria-label="Trace checker">
 <div class="pane editor">
 <div class="pane-head"><div><span class="eyebrow">01 / INPUT</span><h2>Tool trace</h2></div><button type="button" class="small secondary" id="clear">Clear</button></div>
-<p class="helper">Try a synthetic example or paste your own normalized JSON / JSONL.</p>
+<p class="helper">Drop a Codex CLI JSONL log or ordered Responses API items. No manual rewriting. Normalized JSON / JSONL is also supported.</p>
 <div class="samples" aria-label="Synthetic examples">
 <button class="sample" data-sample="accepted" type="button">✕ Accepted ≠ done</button>
 <button class="sample" data-sample="retry" type="button">↻ Unsafe retry</button>
 <button class="sample" data-sample="wrong" type="button">◎ Wrong target</button>
 <button class="sample" data-sample="clean" type="button">✓ Clean run</button>
+<button class="sample" data-sample="codex" type="button">↳ Codex raw log</button>
+<button class="sample" data-sample="responses" type="button">↳ Responses log</button>
 </div>
+<div class="editor-foot import-bar"><label class="import-button" for="logfile">↧ Choose log file</label><input id="logfile" type="file" accept=".json,.jsonl,application/json,text/plain" class="sr-only"><span id="import-format" class="helper">Paste or drop JSON / JSONL here</span></div>
 <label for="trace" class="sr-only">Trace JSON or JSONL</label>
 <textarea id="trace" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="format-help"></textarea>
 <div class="editor-foot"><span id="format-help">Events are ordered. No model calls. No storage.</span><button id="check" type="button" class="primary">Check evidence <span aria-hidden="true">→</span></button></div>
-<details class="format"><summary>Trace format and event types</summary><p>Every event has <code>kind</code> and <code>action</code>. Requests and claims also need <code>target</code> and <code>operation</code>; verification additionally needs a non-empty <code>receipt</code>. Supported kinds: request, accepted, timeout, failed, not_applied, verified, claim. A claim means the agent asserted completion. <strong>Verified</strong> must come from a separate authoritative read-back before ingestion.</p></details>
+<details class="format"><summary>Trace format and event types</summary><p>Every event has <code>kind</code> and <code>action</code>. Requests and claims also need <code>target</code> and <code>operation</code>; verification additionally needs a non-empty <code>receipt</code>. Supported kinds: request, accepted, timeout, failed, not_applied, verified, claim. Native importer: <code>codex exec --json</code> JSONL. We only audit explicit test-pass claim candidates against simple test commands; other claims are unverified. A normalized claim means the agent asserted completion. <strong>Verified</strong> must come from a separate authoritative read-back before ingestion.</p></details>
 </div>
 <div class="pane result">
 <div class="pane-head"><div><span class="eyebrow">02 / VERDICT</span><h2>Evidence check</h2></div><span class="local-badge">● OFFLINE</span></div>
@@ -54,9 +57,11 @@
 </div>
 </section>
 <section class="notes"><div><span class="eyebrow">WHAT IT DOES</span><h3>Evidence, not vibes.</h3><p>Detects unbacked completion claims, mismatched action targets, repeated requests after an uncertain result, reused receipt IDs and conflicting outcomes.</p></div><div><span class="eyebrow">WHAT IT DOES NOT DO</span><h3>Not a proof of reality.</h3><p>DoneYet checks the records you supply. It cannot authenticate service receipts, validate a real-world action, or establish all possible failure modes. Never use it as an authorization gate on its own.</p></div></section>
-<footer>DoneYet v0.1 · Open-source, local-first · No network requests, analytics or external fonts.</footer>
+<footer>DoneYet v0.2 preview · Open-source, local-first · No network requests, analytics or external fonts.</footer>
 </main>
 <script>/*__CORE__*/</script>
+<script>/*__CODEX__*/</script>
+<script>/*__RESPONSES__*/</script>
 <script>/*__APP__*/</script>
 </body>
 </html>

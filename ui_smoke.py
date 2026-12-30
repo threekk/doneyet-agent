@@ -27,6 +27,17 @@ with sync_playwright() as p:
         path=pathlib.Path(d)/"verdict.svg"; event.value.save_as(path)
         exported=path.read_text()
         assert "invoice-demo" not in exported and "demo-receipt" not in exported
+    page.get_by_role("button",name="Codex raw log").click()
+    assert page.get_by_text("CODEX_TEST_FAILURE_PRESENT",exact=False).count()==1
+    page.get_by_role("button",name="Clear",exact=True).click()
+    assert page.locator("#report").is_hidden()
+    page.locator("#logfile").set_input_files(str(root/"codex-demo.jsonl"))
+    page.wait_for_function("!document.getElementById('report').hidden && document.getElementById('import-format').textContent.includes('Codex JSONL')")
+    assert page.locator("#verdict-text").inner_text()=="Not supported"
+    page.screenshot(path=str(root/"codex-preview.png"),full_page=True)
+    page.get_by_role("button",name="Responses log").click()
+    assert page.get_by_text("RESPONSES_NONFINAL_STATUS",exact=False).count()==1
+    assert page.locator("#verdict-text").inner_text()=="Needs review"
     page.locator("#trace").fill("{Oops")
     assert page.locator("#report").is_hidden()
     page.get_by_role("button",name="Check evidence").click()

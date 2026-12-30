@@ -18,7 +18,7 @@
       try { val = raw.split(/\r?\n/).filter(l => l.trim()).map(l => JSON.parse(l)); }
       catch { throw Error("Invalid JSON or JSON Lines. Check the format example."); }
     }
-    const events = Array.isArray(val) ? val : (val && Array.isArray(val.events) ? val.events : null);
+    const events = Array.isArray(val) ? val : (val && Array.isArray(val.events) ? val.events : val && Array.isArray(val.input) ? val.input : null);
     if (!events || !events.length) throw Error("Expected a non-empty events array.");
     if (events.length > 2000) throw Error("A trace can contain up to 2,000 events.");
     return events;
@@ -95,7 +95,7 @@
     return {verdict,events:events.length,claims,backed,errors,warnings,open,findings,rows};
   }
   function summary(r) {
-    return ["# DoneYet — trace consistency check", "", "Verdict: "+r.verdict,
+    return ["# DoneYet — trace consistency check", "", "Verdict: "+r.verdict, ...r.source?["Mode: "+r.source]:[],
       "Events: "+r.events, "Backed completion claims: "+r.backed+"/"+r.claims,
       "Errors: "+r.errors, "Warnings: "+r.warnings, "Open actions: "+r.open, "",
       "Finding codes:", ...r.findings.map(f=>"- Event "+f.event+": "+f.code+" ("+f.severity+")"),

@@ -10,6 +10,18 @@ DoneYet is a tiny, local-first trace consistency checker. Paste a normalized too
 
 ![DoneYet checking a synthetic booking trace in Chromium](preview.png)
 
+### New in v0.2: import a raw Codex CLI log
+
+Run Codex with its [documented JSONL output](https://developers.openai.com/blog/eval-skills), saving stdout to a file: 
+
+```sh
+codex exec --json "Your existing task" > run.jsonl
+```
+
+Open DoneYet and drag in `run.jsonl` (or choose a file / paste the unmodified log). Click **Codex raw log** for a synthetic example. This importer checks **explicit candidate test-pass claims** against recognized simple test command exit records. A nonzero result conflicts with a blanket pass claim; exit 0 is only partial evidence, not proof of suite coverage. Unrecognized commands, statements and business outcomes remain unverified; no arbitrary-log or automatic semantic guarantee. No log leaves your device.
+
+Also accepts the ordered [Responses API conversation item list](https://developers.openai.com/api/docs/guides/function-calling) (JSON array or an object with an input array), preserving original function_call and function_call_output records. It detects missing outputs, orphan/duplicate call IDs and explicitly reported non-final status. It does not infer business receipt authenticity, natural-language completion claims or whether an arbitrary provider-specific result field is meaningful.
+
 [Example shareable verdict card](example-verdict.svg)
 
 ## Try it in 10 seconds
@@ -58,11 +70,11 @@ Paste an event array, an object with an events array, or one event per line (JSO
 
 ## Development and tests
 
-The browser uses the exact same deterministic audit engine as the unit tests. v0.1 passed 24 core tests, a DOM test and Chromium smoke checks on desktop and 390px mobile, including sample switching, redacted SVG export, malformed input and no HTTP requests.
+The browser uses the exact same deterministic audit engine as the unit tests. v0.2 preview passed 24 core + 16 importer tests, a DOM test and Chromium smoke checks on desktop and 390px mobile, including sample switching, redacted SVG export, malformed input and no HTTP requests.
 
 ```sh
 node build.js
-node --test core.test.js
+node --test core.test.js codex-import.test.js responses-import.test.js
 ```
 
 Optional UI checks: install jsdom and run `node --test dom.test.js`; for the Chromium smoke test, install Python Playwright and set `CHROMIUM_PATH` to a Chromium executable if needed.

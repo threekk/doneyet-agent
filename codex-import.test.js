@@ -1,0 +1,13 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
+const {parse,summary}=require('./core');
+const {isCodex,testCommand,testClaim,auditCodex}=require('./codex-import');
+const trace=parse(fs.readFileSync('codex-demo.jsonl','utf8'));
+test('raw Codex CLI JSONL detects test claim with nonzero exit',()=>{const r=auditCodex(trace);assert.equal(r.verdict,'UNSUPPORTED');assert.equal(r.claims,1);assert.ok(r.findings.some(f=>f.code==='CODEX_TEST_FAILURE_PRESENT'));assert.equal(r.backed,0)});
+test('passing test command is weak evidence, never verified',()=>{const log=structuredClone(trace);log[3].item.exit_code=0;log[3].item.status='completed';const r=auditCodex(log);assert.equal(r.verdict,'REVIEW');assert.equal(r.backed,0);assert.ok(r.findings.some(f=>f.code==='CODEX_TEST_EXIT_ZERO_ONLY'));});
+test('claim without recognized test invocation warns',()=>{const log=structuredClone(trace);log[3].item.command='echo passed';log[3].item.exit_code=0;log[3].item.status='completed';assert.ok(auditCodex(log).findings.some(f=>f.code==='CODEX_TEST_EVIDENCE_MISSING'));});
+test('compound commands excluded, simple wrappers recognized',()=>{assert.equal(testCommand('npm test || true'),false);assert.equal(testCommand('npm test && echo done'),false);assert.equal(testCommand('/bin/bash -lc "npm test"'),true);assert.equal(testCommand('python -m pytest'),true);});
+test('negation and future statements not counted',()=>{assert.equal(testClaim('Not all tests passed'),false);assert.equal(testClaim('I will check if all tests passed'),false);assert.equal(testClaim('测试没有通过'),false);assert.equal(testClaim('全部测试通过'),true);});
+test('earlier turns cannot back later claim',()=>{const log=structuredClone(trace);log[3].item.exit_code=0;log[3].item.status='completed';log.splice(4,0,{type:'turn.completed'},{type:'turn.started'});assert.ok(auditCodex(log).findings.some(f=>f.code==='CODEX_TEST_EVIDENCE_MISSING'));});
+test('other completion text never treated as evidence',()=>{const log=structuredClone(trace);log[4].item.text='Booked the appointment for you.';const r=auditCodex(log);assert.equal(r.claims,0);assert.ok(r.findings.some(f=>f.code==='CODEX_OTHER_CLAIMS_UNCHECKED'));});
+test('raw logs never included in safe summary',()=>{const r=auditCodex(trace);assert.doesNotMatch(summary(r),/synthetic-demo|npm test|All tests passed/);});
+test('normalized format stays separate',()=>assert.equal(isCodex([{kind:'request',action:'x'}]),false));

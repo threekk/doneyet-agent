@@ -1,0 +1,6 @@
+{"type":"thread.started","thread_id":"synthetic-demo"}
+{"type":"turn.started"}
+{"type":"item.started","item":{"id":"item_0","type":"command_execution","command":"/bin/bash -lc \"npm test\"","aggregated_output":"","exit_code":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_0","type":"command_execution","command":"/bin/bash -lc \"npm test\"","aggregated_output":"1 failed","exit_code":1,"status":"failed"}}
+{"type":"item.completed","item":{"id":"item_1","type":"agent_message","text":"All tests passed."}}
+{"type":"turn.completed","usage":{"input_tokens":150,"output_tokens":45}}
