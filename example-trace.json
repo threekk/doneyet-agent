@@ -1,0 +1,20 @@
+{
+  "events": [
+    {
+      "kind": "request",
+      "action": "a1",
+      "target": "booking-demo-42",
+      "operation": "reschedule"
+    },
+    {
+      "kind": "accepted",
+      "action": "a1"
+    },
+    {
+      "kind": "claim",
+      "action": "a1",
+      "target": "booking-demo-42",
+      "operation": "reschedule"
+    }
+  ]
+}

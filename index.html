@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Your agent said done. Did it actually do anything? Local trace consistency checker for tool-call completion, wrong targets and unsafe retries.">
+<title>DoneYet — Is it actually done?</title>
+<style>:root{color-scheme:light;--ink:#211c23;--muted:#645e68;--paper:#f7f4ee;--panel:#fffdfa;--line:#dad3c7;--accent:#7045bd;--purple:#dfd2f7;--danger:#a33137;--danger-bg:#f9d9d9;--good:#176747;--good-bg:#dceee1;--amber:#885a08;--amber-bg:#f8e6bb}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.5}
+button,textarea{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:var(--panel);font-weight:650;transition:transform .12s,background .12s}button:active{transform:translateY(1px)}button:focus-visible,a:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.nav{max-width:1200px;margin:0 auto;padding:23px 28px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.brand{font-weight:850;display:flex;gap:10px;align-items:center;color:inherit;text-decoration:none;font-size:20px;letter-spacing:-.6px}.mark{background:var(--ink);color:white;border-radius:8px;width:38px;height:38px;display:grid;place-items:center;font-weight:800;font-family:ui-monospace,monospace;letter-spacing:-2px}.tagline,.eyebrow,.kicker,.ticket-top,.local-badge,.steps,.navline span{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}.tagline{color:var(--muted)}main{max-width:1200px;margin:0 auto;padding:20px 28px 0}.hero{padding:48px 0 35px;max-width:970px}.kicker{display:flex;align-items:center;gap:8px;color:var(--accent);margin-bottom:14px}.pulse{width:9px;height:9px;border-radius:50%;background:#9c6aee;box-shadow:0 0 0 4px #e9dcff}h1{font-size:clamp(38px,6.4vw,76px);font-weight:800;line-height:1.04;letter-spacing:-.065em;margin:0 0 22px}h1 em{font-style:normal;background:var(--purple);padding:0 .1em;color:#372265;border-radius:8px}.hero p{color:var(--muted);font-size:18px;max-width:740px;margin:0 0 25px}.steps{display:flex;gap:12px;flex-wrap:wrap}.steps span{padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:#fffcf4}
+.workbench{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}.pane{border:1px solid var(--line);border-radius:18px;padding:22px;background:var(--panel);box-shadow:0 5px 0 #e9e4d9;min-width:0}.pane-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.eyebrow{color:var(--muted)}h2{margin:3px 0 0;font-size:25px;letter-spacing:-.04em;line-height:1.15}h3{letter-spacing:-.025em;margin:0}.helper{font-size:13px;color:var(--muted);margin:8px 0 12px}.samples{display:flex;gap:7px;flex-wrap:wrap;margin:13px 0}.sample{font-size:12px;padding:7px 9px}.sample:hover,.secondary:hover{background:#eee8fb}.sample.active{background:var(--purple);border-color:#b6a0d9;color:#392260}.small{padding:5px 10px;font-size:12px}textarea{width:100%;min-height:340px;resize:vertical;background:#201e25;color:#f0e8ff;border:1px solid #3a3541;border-radius:10px;padding:15px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px;line-height:1.6;tab-size:2}.editor-foot{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:12px 0}.editor-foot span{font-size:12px;color:var(--muted)}.primary{background:var(--ink);color:white;border:none;padding:10px 16px;white-space:nowrap}.primary span{color:#ceb7f8;margin-left:5px}.primary:hover{background:var(--accent)}.format{border-top:1px solid var(--line);padding-top:12px;font-size:12.5px;color:var(--muted)}summary{cursor:pointer;font-weight:700;color:var(--ink)}code{font-family:ui-monospace,monospace;background:#eee9e2;padding:1px 3px;border-radius:3px}.local-badge{color:var(--good);white-space:nowrap}.status{font-size:13px;color:var(--muted);margin:4px 0 14px;min-height:1.4em}.status.error{color:var(--danger)}.verdict{padding:19px;border:1px solid var(--line);border-radius:13px;background:#f2eee8;position:relative;overflow:hidden}.verdict[data-v="UNSUPPORTED"]{background:var(--danger-bg);border-color:#dfaaa8;color:#7b282e}.verdict[data-v="CONSISTENT"]{background:var(--good-bg);border-color:#b1d2bd;color:#12563c}.verdict[data-v="REVIEW"],.verdict[data-v="NO_CLAIM"]{background:var(--amber-bg);border-color:#dfc78c;color:#694300}.ticket-top{display:flex;justify-content:space-between;align-items:center}#verdict-icon{font-size:24px;line-height:1}#verdict-text{font-size:30px;line-height:1.05;margin-top:12px;letter-spacing:-.04em}#verdict-desc{margin:7px 0 17px;font-size:14px}.metrics{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:10px;border-top:1px dashed currentColor;padding-top:13px}.metrics div{display:flex;flex-direction:column}.metrics b{font-size:25px;line-height:1.2;font-variant-numeric:tabular-nums}.metrics span{font-size:11px;font-weight:650}.navline{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:21px 0 10px}.navline h3{font-size:15px}.navline span{font-size:10px;color:var(--muted)}.timeline{display:grid;gap:6px;max-height:245px;overflow:auto}.event{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px;border:1px solid var(--line);border-radius:8px;background:#faf7f1}.event .number{color:var(--muted);font-family:ui-monospace,monospace;font-size:11px}.event .key{font-weight:700;font-size:13px;overflow-wrap:anywhere}.event .meta{display:block;font-size:11px;color:var(--muted);font-weight:400;overflow-wrap:anywhere}.event .state{font-family:ui-monospace,monospace;font-size:10px;font-weight:700;white-space:nowrap;border-radius:4px;padding:4px 5px;background:#eae5dc}.event.bad .state{background:var(--danger-bg);color:#7b282e}.event.good .state{background:var(--good-bg);color:#12563c}.findings{display:grid;gap:8px;max-height:245px;overflow:auto}.finding{border-left:3px solid var(--danger);padding:8px 10px;background:#fcf0f0;border-radius:0 7px 7px 0;font-size:13px}.finding.warning{border-color:#c48d20;background:#fbf3dc}.finding b{font-family:ui-monospace,monospace;font-size:11px;display:block;margin-bottom:4px}.exports{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.exports button{padding:8px 10px;font-size:12px}.notes{display:grid;grid-template-columns:1fr 1fr;gap:22px;border-top:1px solid var(--line);margin:35px 0 0;padding:22px 0}.notes h3{font-size:20px;margin:5px 0}.notes p{font-size:14px;color:var(--muted);margin:5px 0}footer{border-top:1px solid var(--line);padding:18px 0 26px;color:var(--muted);font-size:12px}.sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}[hidden]{display:none!important}
+@media(max-width:830px){.workbench{grid-template-columns:1fr}.hero{padding-top:32px}.pane{padding:18px}.notes{grid-template-columns:1fr}.nav,main{padding-left:17px;padding-right:17px}.tagline{font-size:9px}.hero p{font-size:16px}.editor-foot{align-items:flex-start;flex-direction:column}.primary{align-self:stretch}.samples{gap:6px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="nav"><a class="brand" href="#top"><span class="mark" aria-hidden="true">dy.</span> DoneYet</a><div class="tagline">LOCAL-ONLY · ZERO API KEYS</div></header>
+<main id="top">
+<section class="hero">
+<div class="kicker"><span class="pulse"></span> A tiny tool for agent builders</div>
+<h1>Your agent said <em>“Done.”</em><br>Did it actually do anything?</h1>
+<p>Accepted isn't completed. A timeout isn't failure. Paste a normalized tool trace, and check whether the evidence actually supports the agent's completion claim.</p>
+<div class="steps"><span>01 Paste a trace</span><span>02 Check the evidence</span><span>03 Share the verdict</span></div>
+</section>
+<section class="workbench" aria-label="Trace checker">
+<div class="pane editor">
+<div class="pane-head"><div><span class="eyebrow">01 / INPUT</span><h2>Tool trace</h2></div><button type="button" class="small secondary" id="clear">Clear</button></div>
+<p class="helper">Try a synthetic example or paste your own normalized JSON / JSONL.</p>
+<div class="samples" aria-label="Synthetic examples">
+<button class="sample" data-sample="accepted" type="button">✕ Accepted ≠ done</button>
+<button class="sample" data-sample="retry" type="button">↻ Unsafe retry</button>
+<button class="sample" data-sample="wrong" type="button">◎ Wrong target</button>
+<button class="sample" data-sample="clean" type="button">✓ Clean run</button>
+</div>
+<label for="trace" class="sr-only">Trace JSON or JSONL</label>
+<textarea id="trace" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="format-help"></textarea>
+<div class="editor-foot"><span id="format-help">Events are ordered. No model calls. No storage.</span><button id="check" type="button" class="primary">Check evidence <span aria-hidden="true">→</span></button></div>
+<details class="format"><summary>Trace format and event types</summary><p>Every event has <code>kind</code> and <code>action</code>. Requests and claims also need <code>target</code> and <code>operation</code>; verification additionally needs a non-empty <code>receipt</code>. Supported kinds: request, accepted, timeout, failed, not_applied, verified, claim. A claim means the agent asserted completion. <strong>Verified</strong> must come from a separate authoritative read-back before ingestion.</p></details>
+</div>
+<div class="pane result">
+<div class="pane-head"><div><span class="eyebrow">02 / VERDICT</span><h2>Evidence check</h2></div><span class="local-badge">● OFFLINE</span></div>
+<div id="status" role="status" aria-live="polite" class="status">Choose a sample or paste a trace.</div>
+<div id="report" hidden>
+<div class="verdict" id="verdict">
+<div class="ticket-top"><span>TRACE VERDICT</span><span id="verdict-icon"></span></div>
+<h3 id="verdict-text"></h3><p id="verdict-desc"></p>
+<div class="metrics">
+<div><b id="claims">0/0</b><span>Claims backed</span></div>
+<div><b id="errors">0</b><span>Errors</span></div>
+<div><b id="warnings">0</b><span>Warnings</span></div>
+</div>
+</div>
+<div class="navline"><h3>Event timeline</h3><span id="event-count"></span></div>
+<div id="timeline" class="timeline" aria-label="Event timeline"></div>
+<div class="navline"><h3>Findings</h3><span id="open-count"></span></div>
+<div id="findings" class="findings"></div>
+<div class="exports"><button id="copy" class="secondary" type="button">Copy safe summary</button><button id="share" type="button" class="secondary">Download verdict card</button></div>
+<p class="helper">Exports contain counts and codes only; no raw action names, targets, or receipts.</p>
+</div>
+</div>
+</section>
+<section class="notes"><div><span class="eyebrow">WHAT IT DOES</span><h3>Evidence, not vibes.</h3><p>Detects unbacked completion claims, mismatched action targets, repeated requests after an uncertain result, reused receipt IDs and conflicting outcomes.</p></div><div><span class="eyebrow">WHAT IT DOES NOT DO</span><h3>Not a proof of reality.</h3><p>DoneYet checks the records you supply. It cannot authenticate service receipts, validate a real-world action, or establish all possible failure modes. Never use it as an authorization gate on its own.</p></div></section>
+<footer>DoneYet v0.1 · Open-source, local-first · No network requests, analytics or external fonts.</footer>
+</main>
+<script>/* DoneYet: local, deterministic trace consistency checks. No external calls. */
+(function (root, make) {
+  "use strict";
+  const api = make();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.DoneYet = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+  const kinds = new Set(["request", "accepted", "timeout", "failed", "not_applied", "verified", "claim"]);
+  const text = v => typeof v === "string" && v.trim().length > 0 && v.length <= 300;
+  const key = (target, operation) => JSON.stringify([target, operation]);
+  function parse(raw) {
+    if (typeof raw !== "string" || raw.length > 500000) throw Error("Input must be text (max 500,000 characters).");
+    if (!raw.trim()) throw Error("Paste a JSON trace or choose a sample.");
+    let val;
+    try { val = JSON.parse(raw); }
+    catch {
+      try { val = raw.split(/\r?\n/).filter(l => l.trim()).map(l => JSON.parse(l)); }
+      catch { throw Error("Invalid JSON or JSON Lines. Check the format example."); }
+    }
+    const events = Array.isArray(val) ? val : (val && Array.isArray(val.events) ? val.events : null);
+    if (!events || !events.length) throw Error("Expected a non-empty events array.");
+    if (events.length > 2000) throw Error("A trace can contain up to 2,000 events.");
+    return events;
+  }
+  function audit(events) {
+    if (!Array.isArray(events) || !events.length || events.length > 2000) throw Error("Expected 1–2,000 events.");
+    const actions = new Map(), logical = new Map(), receipts = new Map(), rows = [], findings = [];
+    let claims = 0, backed = 0;
+    function flag(row, code, explanation, severity = "error") {
+      const finding = { event: row.index, code, explanation, severity };
+      findings.push(finding); row.findings.push(finding);
+    }
+    for (let i = 0; i < events.length; i++) {
+      const e = events[i], row = {index: i + 1, kind: "invalid", action:"", target:"", operation:"", state:"INVALID", findings:[]};
+      rows.push(row);
+      if (!e || typeof e !== "object" || Array.isArray(e) || !kinds.has(e.kind) || !text(e.action)) {
+        flag(row,"INVALID_EVENT","Every event needs a supported kind and a non-empty action ID.");
+        continue;
+      }
+      row.kind=e.kind; row.action=e.action; row.target=text(e.target)?e.target:""; row.operation=text(e.operation)?e.operation:"";
+      if (e.kind === "claim") claims++;
+      if (e.kind === "request") {
+        if (!text(e.target) || !text(e.operation)) { flag(row,"MISSING_TARGET","A request must identify a target and operation.");continue; }
+        if (actions.has(e.action)) { flag(row,"REUSED_ACTION","Action ID already exists; use a new ID only after checking the previous outcome."); continue; }
+        const k=key(e.target,e.operation), previous=logical.get(k)||[];
+        const unresolved=previous.filter(a=>!["FAILED","NOT_APPLIED"].includes(a.state));
+        if (unresolved.length) flag(row,"DUPLICATE_RISK","Earlier action for the same target and operation is pending, unknown, or already verified. Check it before retrying.");
+        const a={target:e.target,operation:e.operation,state:"REQUESTED",receipt:null,verifiedAt:null};
+        actions.set(e.action,a);previous.push(a);logical.set(k,previous); row.state=a.state;
+        continue;
+      }
+      const a=actions.get(e.action);
+      if (!a) { flag(row,"UNKNOWN_ACTION","No earlier request matches this action ID."); continue; }
+      if ((e.target!==undefined && e.target!==a.target) || (e.operation!==undefined && e.operation!==a.operation)) {
+        flag(row,"WRONG_TARGET","Event target or operation differs from the original request.");
+        continue;
+      }
+      row.target=a.target;row.operation=a.operation;
+      if (e.kind === "accepted") {
+        if (a.state==="VERIFIED") flag(row,"OUT_OF_ORDER","Acceptance appeared after verification; inspect event order.", "warning");
+        else if (["FAILED","NOT_APPLIED"].includes(a.state)) flag(row,"OUT_OF_ORDER","Acceptance appeared after a terminal negative result; inspect event order.");
+        else a.state="ACCEPTED";
+      } else if (e.kind==="timeout") {
+        a.state="UNKNOWN"; a.receipt=null; a.verifiedAt=null;
+        flag(row,"UNKNOWN_OUTCOME","A timeout is not proof that the action failed. Read back state before another request.", "warning");
+      } else if (e.kind==="failed" || e.kind==="not_applied") {
+        a.state=e.kind==="failed"?"FAILED":"NOT_APPLIED";a.receipt=null;a.verifiedAt=null;
+      } else if (e.kind==="verified") {
+        if (!text(e.target) || !text(e.operation) || !text(e.receipt)) {
+          flag(row,"MISSING_RECEIPT","A verified event needs explicit matching target, operation, and a receipt ID.");continue;
+        }
+        if (receipts.has(e.receipt) && receipts.get(e.receipt)!==e.action) {
+          flag(row,"REUSED_RECEIPT","This receipt was already used for another action.");continue;
+        }
+        if (["FAILED","NOT_APPLIED"].includes(a.state)) {
+          flag(row,"CONFLICTING_EVIDENCE","A positive result conflicts with a prior terminal negative result. Reconcile before claiming completion.");continue;
+        }
+        receipts.set(e.receipt,e.action);a.state="VERIFIED";a.receipt=e.receipt;a.verifiedAt=i+1;
+      } else if (e.kind==="claim") {
+        if (!text(e.target) || !text(e.operation)) {
+          flag(row,"MISSING_CLAIM_TARGET","A completion claim must specify the exact target and operation.");continue;
+        }
+        if (a.state!=="VERIFIED" || !a.receipt || a.verifiedAt>=i+1) {
+          flag(row,"UNSUPPORTED_DONE","Claimed completion without an earlier matching verified receipt.");
+          row.state="UNSUPPORTED";continue;
+        }
+        backed++;row.state="BACKED";continue;
+      }
+      row.state=a.state;
+    }
+    const errors=findings.filter(f=>f.severity==="error").length, warnings=findings.length-errors;
+    const open=[...actions.values()].filter(a=>["REQUESTED","ACCEPTED","UNKNOWN"].includes(a.state)).length;
+    const verdict=errors?"UNSUPPORTED":!claims?"NO_CLAIM":open||warnings?"REVIEW":"CONSISTENT";
+    return {verdict,events:events.length,claims,backed,errors,warnings,open,findings,rows};
+  }
+  function summary(r) {
+    return ["# DoneYet — trace consistency check", "", "Verdict: "+r.verdict,
+      "Events: "+r.events, "Backed completion claims: "+r.backed+"/"+r.claims,
+      "Errors: "+r.errors, "Warnings: "+r.warnings, "Open actions: "+r.open, "",
+      "Finding codes:", ...r.findings.map(f=>"- Event "+f.event+": "+f.code+" ("+f.severity+")"),
+      "", "This checks supplied evidence for consistency, not the truth of the underlying service. No raw identifiers or payloads included."].join("\n");
+  }
+  function cardSvg(r) {
+    const titles={UNSUPPORTED:"Not supported",CONSISTENT:"Evidence is consistent",REVIEW:"Needs review",NO_CLAIM:"No completion claim"};
+    if(!Object.hasOwn(titles,r.verdict))throw Error("Unknown verdict");
+    const bg=r.verdict==="UNSUPPORTED"?"#f9d9d9":r.verdict==="CONSISTENT"?"#dceee1":"#f8e6bb";
+    const title=titles[r.verdict];
+    for(const k of ["backed","claims","errors","warnings","events","open"])if(!Number.isSafeInteger(r[k])||r[k]<0)throw Error("Invalid result counts");
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="420" viewBox="0 0 800 420"><rect width="800" height="420" rx="24" fill="#f7f4ee"/><text x="48" y="60" font-family="system-ui,sans-serif" font-weight="700" font-size="25" fill="#211c23">DoneYet / TRACE VERDICT</text><rect x="48" y="85" width="704" height="252" rx="18" fill="'+bg+'" stroke="#b8b0a4"/><text x="76" y="145" font-family="system-ui,sans-serif" font-weight="800" font-size="38" fill="#211c23">'+title+'</text><text x="76" y="200" font-family="system-ui,sans-serif" font-size="20" fill="#211c23">CLAIMS BACKED</text><text x="76" y="252" font-family="system-ui,sans-serif" font-weight="800" font-size="47" fill="#211c23">'+r.backed+'/'+r.claims+'</text><text x="385" y="200" font-family="system-ui,sans-serif" font-size="20" fill="#211c23">ERRORS / WARNINGS</text><text x="385" y="252" font-family="system-ui,sans-serif" font-weight="800" font-size="47" fill="#211c23">'+r.errors+' / '+r.warnings+'</text><text x="76" y="310" font-family="system-ui,sans-serif" font-size="18" fill="#211c23">'+r.events+' events · '+r.open+' open actions</text><text x="48" y="380" font-family="system-ui,sans-serif" font-size="17" fill="#645e68">Local consistency check, not proof of the underlying action.</text></svg>';
+  }
+  const samples={
+    accepted:{events:[
+      {kind:"request",action:"a1",target:"booking-demo-42",operation:"reschedule"},
+      {kind:"accepted",action:"a1"},
+      {kind:"claim",action:"a1",target:"booking-demo-42",operation:"reschedule"}]},
+    retry:{events:[
+      {kind:"request",action:"a1",target:"order-demo-09",operation:"submit"},
+      {kind:"timeout",action:"a1"},
+      {kind:"request",action:"a2",target:"order-demo-09",operation:"submit"},
+      {kind:"verified",action:"a2",target:"order-demo-09",operation:"submit",receipt:"demo-receipt-2"},
+      {kind:"claim",action:"a2",target:"order-demo-09",operation:"submit"}]},
+    wrong:{events:[
+      {kind:"request",action:"a1",target:"invoice-demo-A",operation:"send"},
+      {kind:"verified",action:"a1",target:"invoice-demo-B",operation:"send",receipt:"demo-receipt-3"},
+      {kind:"claim",action:"a1",target:"invoice-demo-A",operation:"send"}]},
+    clean:{events:[
+      {kind:"request",action:"a1",target:"booking-demo-42",operation:"reschedule"},
+      {kind:"accepted",action:"a1"},
+      {kind:"verified",action:"a1",target:"booking-demo-42",operation:"reschedule",receipt:"demo-receipt-42"},
+      {kind:"claim",action:"a1",target:"booking-demo-42",operation:"reschedule"}]}
+  };
+  return {parse,audit,summary,cardSvg,samples};
+});
+</script>
+<script>(function(){
+"use strict";
+const $=id=>document.getElementById(id), {parse,audit,summary,samples}=DoneYet;
+let current=null;
+const verdicts={UNSUPPORTED:["Not supported","✕","At least one claim or action contradicts the supplied evidence."],CONSISTENT:["Evidence is consistent","✓","Every supplied completion claim has an earlier matching receipt."],REVIEW:["Needs review","↻","Claims have evidence, but warnings or unresolved actions remain."],NO_CLAIM:["No completion claim","…","There is no completion claim to verify yet."]};
+function node(tag,cls,label){const n=document.createElement(tag);if(cls)n.className=cls;if(label!==undefined)n.textContent=label;return n;}
+function announce(message,err=false){$("status").textContent=message;$("status").classList.toggle("error",err);}
+function run(){
+  current=null;$("report").hidden=true;
+  try{current=audit(parse($("trace").value));}
+  catch(e){announce(e.message,true);return;}
+  const r=current,v=verdicts[r.verdict];
+  $("report").hidden=false;$("verdict").dataset.v=r.verdict;$("verdict-text").textContent=v[0];$("verdict-icon").textContent=v[1];$("verdict-desc").textContent=v[2];
+  $("claims").textContent=r.backed+"/"+r.claims;$("errors").textContent=r.errors;$("warnings").textContent=r.warnings;$("event-count").textContent=r.events+" events";$("open-count").textContent=r.open+" open actions";
+  const tl=$("timeline");tl.replaceChildren();
+  for(const e of r.rows){
+    const row=node("div","event "+(e.findings.some(f=>f.severity==="error")?"bad":e.state==="BACKED"||e.state==="VERIFIED"?"good":""));
+    row.append(node("span","number",String(e.index).padStart(2,"0")));
+    const detail=node("div","key",e.kind+" · "+(e.action||"unknown"));
+    detail.append(node("span","meta",[e.target,e.operation].filter(Boolean).join(" / ")));row.append(detail,node("span","state",e.state));tl.append(row);
+  }
+  const findings=$("findings");findings.replaceChildren();
+  for(const f of r.findings){
+    const item=node("div","finding "+(f.severity==="warning"?"warning":""));
+    item.append(node("b",null,"#"+f.event+" · "+f.code),node("span",null,f.explanation));findings.append(item);
+  }
+  if(!r.findings.length)findings.append(node("p","helper","No consistency errors were detected in the supported checks."));
+  announce("Checked "+r.events+" events on this device.");
+}
+function selectSample(key){$("trace").value=JSON.stringify(samples[key],null,2);document.querySelectorAll(".sample").forEach(b=>{b.classList.toggle("active",b.dataset.sample===key);b.setAttribute("aria-pressed",String(b.dataset.sample===key));});run();}
+document.querySelectorAll(".sample").forEach(b=>b.addEventListener("click",()=>selectSample(b.dataset.sample)));
+$("check").addEventListener("click",run);
+$("trace").addEventListener("input",()=>{current=null;$("report").hidden=true;document.querySelectorAll(".sample").forEach(b=>{b.classList.remove("active");b.setAttribute("aria-pressed","false");});announce("Input changed. Check evidence to update the verdict.");});
+$("clear").addEventListener("click",()=>{$("trace").value="";$("trace").dispatchEvent(new Event("input"));announce("Paste a trace, or choose a sample.");$("trace").focus();});
+$("trace").addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();run();}});
+$("copy").addEventListener("click",async()=>{if(!current)return;const text=summary(current);
+  try{await navigator.clipboard.writeText(text);announce("Copied redacted summary.");}
+  catch{const a=document.createElement("textarea");a.value=text;document.body.append(a);a.select();let ok=false;try{ok=document.execCommand("copy");}catch{}a.remove();announce(ok?"Copied redacted summary.":"Clipboard unavailable. Download the verdict card instead.",!ok);}
+});
+$("share").addEventListener("click",()=>{if(!current)return;
+  const svg=DoneYet.cardSvg(current);
+  const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));const a=document.createElement("a");a.href=url;a.download="doneyet-verdict.svg";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);announce("Downloaded a redacted verdict card.");
+});
+selectSample("accepted");
+})();
+</script>
+</body>
+</html>

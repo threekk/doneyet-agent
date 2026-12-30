@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Your agent said done. Did it actually do anything? Local trace consistency checker for tool-call completion, wrong targets and unsafe retries.">
+<title>DoneYet — Is it actually done?</title>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<header class="nav"><a class="brand" href="#top"><span class="mark" aria-hidden="true">dy.</span> DoneYet</a><div class="tagline">LOCAL-ONLY · ZERO API KEYS</div></header>
+<main id="top">
+<section class="hero">
+<div class="kicker"><span class="pulse"></span> A tiny tool for agent builders</div>
+<h1>Your agent said <em>“Done.”</em><br>Did it actually do anything?</h1>
+<p>Accepted isn't completed. A timeout isn't failure. Paste a normalized tool trace, and check whether the evidence actually supports the agent's completion claim.</p>
+<div class="steps"><span>01 Paste a trace</span><span>02 Check the evidence</span><span>03 Share the verdict</span></div>
+</section>
+<section class="workbench" aria-label="Trace checker">
+<div class="pane editor">
+<div class="pane-head"><div><span class="eyebrow">01 / INPUT</span><h2>Tool trace</h2></div><button type="button" class="small secondary" id="clear">Clear</button></div>
+<p class="helper">Try a synthetic example or paste your own normalized JSON / JSONL.</p>
+<div class="samples" aria-label="Synthetic examples">
+<button class="sample" data-sample="accepted" type="button">✕ Accepted ≠ done</button>
+<button class="sample" data-sample="retry" type="button">↻ Unsafe retry</button>
+<button class="sample" data-sample="wrong" type="button">◎ Wrong target</button>
+<button class="sample" data-sample="clean" type="button">✓ Clean run</button>
+</div>
+<label for="trace" class="sr-only">Trace JSON or JSONL</label>
+<textarea id="trace" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="format-help"></textarea>
+<div class="editor-foot"><span id="format-help">Events are ordered. No model calls. No storage.</span><button id="check" type="button" class="primary">Check evidence <span aria-hidden="true">→</span></button></div>
+<details class="format"><summary>Trace format and event types</summary><p>Every event has <code>kind</code> and <code>action</code>. Requests and claims also need <code>target</code> and <code>operation</code>; verification additionally needs a non-empty <code>receipt</code>. Supported kinds: request, accepted, timeout, failed, not_applied, verified, claim. A claim means the agent asserted completion. <strong>Verified</strong> must come from a separate authoritative read-back before ingestion.</p></details>
+</div>
+<div class="pane result">
+<div class="pane-head"><div><span class="eyebrow">02 / VERDICT</span><h2>Evidence check</h2></div><span class="local-badge">● OFFLINE</span></div>
+<div id="status" role="status" aria-live="polite" class="status">Choose a sample or paste a trace.</div>
+<div id="report" hidden>
+<div class="verdict" id="verdict">
+<div class="ticket-top"><span>TRACE VERDICT</span><span id="verdict-icon"></span></div>
+<h3 id="verdict-text"></h3><p id="verdict-desc"></p>
+<div class="metrics">
+<div><b id="claims">0/0</b><span>Claims backed</span></div>
+<div><b id="errors">0</b><span>Errors</span></div>
+<div><b id="warnings">0</b><span>Warnings</span></div>
+</div>
+</div>
+<div class="navline"><h3>Event timeline</h3><span id="event-count"></span></div>
+<div id="timeline" class="timeline" aria-label="Event timeline"></div>
+<div class="navline"><h3>Findings</h3><span id="open-count"></span></div>
+<div id="findings" class="findings"></div>
+<div class="exports"><button id="copy" class="secondary" type="button">Copy safe summary</button><button id="share" type="button" class="secondary">Download verdict card</button></div>
+<p class="helper">Exports contain counts and codes only; no raw action names, targets, or receipts.</p>
+</div>
+</div>
+</section>
+<section class="notes"><div><span class="eyebrow">WHAT IT DOES</span><h3>Evidence, not vibes.</h3><p>Detects unbacked completion claims, mismatched action targets, repeated requests after an uncertain result, reused receipt IDs and conflicting outcomes.</p></div><div><span class="eyebrow">WHAT IT DOES NOT DO</span><h3>Not a proof of reality.</h3><p>DoneYet checks the records you supply. It cannot authenticate service receipts, validate a real-world action, or establish all possible failure modes. Never use it as an authorization gate on its own.</p></div></section>
+<footer>DoneYet v0.1 · Open-source, local-first · No network requests, analytics or external fonts.</footer>
+</main>
+<script>/*__CORE__*/</script>
+<script>/*__APP__*/</script>
+</body>
+</html>
